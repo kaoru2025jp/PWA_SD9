@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>計算アプリ 改良版</title>
+
+<style>
+body{
+    font-family:sans-serif;
+    max-width:520px;
+    margin:auto;
+    padding:16px;
+    background:#f5f5f5;
+    color:#333;
+    line-height:1.8;
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.section{
+    background:white;
+    border:1px solid #ccc;
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:20px;
+}
+
+.description{
+    font-size:14px;
+}
+
+.formula{
+    background:#fafafa;
+    border:1px solid #ddd;
+    border-radius:8px;
+    padding:12px;
+    margin:14px 0;
+    font-weight:bold;
+    text-align:center;
+    font-size:17px;
+    overflow-wrap:anywhere;
+}
+
+.input-box{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+input{
+    padding:12px;
+    font-size:16px;
+    border:1px solid #ccc;
+    border-radius:6px;
+}
+
+.button-group{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+}
+
+button{
+    flex:1;
+    padding:14px;
+    font-size:16px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.calc-btn{
+    background:#222;
+    color:white;
+}
+
+.calc-btn:hover{
+    background:#111;
+}
+
+.reset-btn{
+    background:#888;
+    color:white;
+}
+
+.reset-btn:hover{
+    background:#666;
+}
+
+button:disabled{
+    background:#ccc;
+    cursor:not-allowed;
+}
+
+.loading-overlay{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(255,255,255,0.75);
+    z-index:999;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+}
+
+.spinner{
+    width:70px;
+    height:70px;
+    border:8px solid #ddd;
+    border-top:8px solid #222;
+    border-radius:50%;
+    animation:spin 1s linear infinite;
+}
+
+.loading-text{
+    margin-top:16px;
+    font-size:16px;
+    font-weight:bold;
+}
+
+@keyframes spin{
+    0%{
+        transform:rotate(0deg);
+    }
+    100%{
+        transform:rotate(360deg);
+    }
+}
+
+.result{
+    background:white;
+    border:1px solid #ccc;
+    border-radius:10px;
+    padding:16px;
+}
+
+.result h3{
+    text-align:center;
+    margin-top:0;
+}
+
+.result-item{
+    margin-bottom:14px;
+    font-size:18px;
+}
+
+.result-label{
+    font-weight:bold;
+}
+
+.explanation{
+    font-size:14px;
+    line-height:1.9;
+}
+
+hr{
+    border:none;
+    border-top:1px solid #ddd;
+    margin:18px 0;
+}
+</style>
+</head>
+
+<body>
+
+<h2>計算アプリ 改良版</h2>
+
+<div class="section description">
+
+本アプリは、政府証券と民間銘柄の交換差額および、
+そこから形成される価値係数 V を計算するためのシミュレーションです。<br><br>
+
+市場価格だけでなく、
+オプション価格を一種の調整コストとして捉え、
+純粋利益との関係から将来価格を考察する構造となっています。<br><br>
+
+また、
+銀行割引率を第三者的視点によるリスク評価として導入することで、
+市場参加者自身ではなく、
+外部的立場からのリスク配慮を数式へ反映しています。
+
+</div>
+
+<div class="section">
+
+<div class="formula">
+O / ( B - S × exp(-r × T) ) = V
+</div>
+
+<div class="formula">
+B × V - O / ( V × exp(-r × T) ) = S
+</div>
+
+<div class="explanation">
+
+元になる方程式は
+「 B × V - O / ( V × exp(-r × T) ) = S 」
+です。<br><br>
+
+株価の譲渡などによって得られる利益から、
+オプションを一種のコストとみなし、
+それを差し引いたものを純粋利益として考えます。<br><br>
+
+さらに、
+その利益に対して期待収益率と銀行の割引率を考慮することで、
+将来の株価を予想する構造になっています。<br><br>
+
+ここで銀行を導入した理由は、
+銀行に予測能力があると信じたからではなく、
+証券市場の当事者ではない第三者として、
+客観的なリスク配慮を反映させるためです。<br><br>
+
+つまり、
+この方程式は単なる価格計算ではなく、
+市場外部からのリスク評価を取り込みながら、
+株価変動を中心にパラメーター形成を行う構造を持っています。
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="input-box">
+
+<input id="B" type="number" placeholder="B">
+<input id="S" type="number" placeholder="S">
+<input id="T1" type="number" placeholder="T1">
+<input id="T2" type="number" placeholder="T2">
+
+<hr>
+
+<input id="S1" type="number" placeholder="S1">
+<input id="r" type="number" step="0.0001" placeholder="r">
+<input id="TX3" type="number" step="0.0001" placeholder="T">
+
+</div>
+
+<div class="button-group">
+<button id="calcBtn" class="calc-btn" onclick="calc()">計算</button>
+<button class="reset-btn" onclick="resetForm()">リセット</button>
+</div>
+
+</div>
+
+<div id="loadingOverlay" class="loading-overlay">
+<div class="spinner"></div>
+<div class="loading-text">GAS通信中...</div>
+</div>
+
+<div class="result">
+
+<h3>計算結果</h3>
+
+<div class="result-item">
+<span class="result-label">O1 :</span>
+<span id="O1">-</span>
+</div>
+
+<div class="result-item">
+<span class="result-label">O2 :</span>
+<span id="O2">-</span>
+</div>
+
+<hr>
+
+<div class="result-item">
+<span class="result-label">V1 :</span>
+<span id="V1">-</span>
+</div>
+
+<div class="result-item">
+<span class="result-label">V2 :</span>
+<span id="V2">-</span>
+</div>
+
+</div>
+
+<script>
+
+const GAS_URL =
+"https://script.google.com/macros/s/AKfycby3p9KLSlESfF-2BmPv7B4n995E2Gu4pNjhpitk-Y3Zfen6jvIAdbe63NTmajSxBbgz/exec";
+
+async function calc(){
+
+    const B =
+    Number(document.getElementById("B").value);
+
+    const S =
+    Number(document.getElementById("S").value);
+
+    const T1 =
+    Number(document.getElementById("T1").value);
+
+    const T2 =
+    Number(document.getElementById("T2").value);
+
+    const S1 =
+    Number(document.getElementById("S1").value);
+
+    const r =
+    Number(document.getElementById("r").value);
+
+    const TX3 =
+    Number(document.getElementById("TX3").value);
+
+    if(
+        isNaN(B) ||
+        isNaN(S) ||
+        isNaN(T1) ||
+        isNaN(T2) ||
+        isNaN(S1) ||
+        isNaN(r) ||
+        isNaN(TX3)
+    ){
+        alert("数値を入力してください");
+        return;
+    }
+
+    document.getElementById("loadingOverlay").style.display = "flex";
+
+    document.getElementById("calcBtn").disabled = true;
+
+    try{
+
+        const res = await fetch(GAS_URL,{
+            method:"POST",
+            body:JSON.stringify({
+                B,S,T1,T2
+            })
+        });
+
+        const data = await res.json();
+
+        const O1 = Number(data.O1);
+        const O2 = Number(data.O2);
+
+        document.getElementById("O1").textContent =
+        O1.toFixed(6);
+
+        document.getElementById("O2").textContent =
+        O2.toFixed(6);
+
+        const denominator =
+        B - S1 * Math.exp(-r * TX3);
+
+        const V1 =
+        O1 / denominator;
+
+        const V2 =
+        O2 / denominator;
+
+        document.getElementById("V1").textContent =
+        V1.toFixed(6);
+
+        document.getElementById("V2").textContent =
+        V2.toFixed(6);
+
+    }catch(error){
+
+        console.error(error);
+
+        alert("GAS通信エラー");
+
+    }finally{
+
+        document.getElementById("loadingOverlay").style.display = "none";
+
+        document.getElementById("calcBtn").disabled = false;
+    }
+}
+
+function resetForm(){
+
+    [
+        "B",
+        "S",
+        "T1",
+        "T2",
+        "S1",
+        "r",
+        "TX3"
+    ].forEach(id=>{
+
+        document.getElementById(id).value = "";
+
+    });
+
+    [
+        "O1",
+        "O2",
+        "V1",
+        "V2"
+    ].forEach(id=>{
+
+        document.getElementById(id).textContent = "-";
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>
